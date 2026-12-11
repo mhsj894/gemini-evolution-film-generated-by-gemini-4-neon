@@ -1,0 +1,283 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Gemini Evolution: 1.0 to Periodic Table</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg: #080b10;
+      --panel: #10151f;
+      --panel-border: #1e2736;
+      --text: #e8eef8;
+      --muted: #8b9bb4;
+      --accent: #4285f4;
+      --accent-gold: #ffb830;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    html,
+    body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      background: var(--bg);
+      color: var(--text);
+      font-family: 'Segoe UI', 'Microsoft YaHei', sans-serif;
+      overflow: hidden;
+    }
+
+    body.headless {
+      margin: 0;
+      padding: 0;
+      overflow: hidden;
+      background: #000;
+    }
+
+    body.headless #app {
+      display: block;
+      width: 1920px;
+      height: 1080px;
+      padding: 0;
+    }
+
+    body.headless #stage-wrap {
+      width: 1920px;
+      height: 1080px;
+      padding: 0;
+      background: #000;
+    }
+
+    body.headless #stage {
+      width: 1920px;
+      height: 1080px;
+      max-width: none;
+      max-height: none;
+      border: none;
+      border-radius: 0;
+      box-shadow: none;
+    }
+
+    body.headless #controls {
+      display: none !important;
+    }
+
+    #app {
+      display: flex;
+      flex-direction: column;
+      width: 100vw;
+      height: 100vh;
+    }
+
+    #stage-wrap {
+      flex: 1 1 auto;
+      min-height: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px 20px 10px;
+      background: radial-gradient(circle at 50% 45%, #121826 0%, #07090e 75%);
+    }
+
+    #stage {
+      display: block;
+      width: auto;
+      height: auto;
+      max-width: 100%;
+      max-height: 100%;
+      aspect-ratio: 16 / 9;
+      background: #000;
+      border: 1px solid var(--panel-border);
+      border-radius: 6px;
+      box-shadow: 0 20px 60px rgba(0, 0, 0, 0.72);
+    }
+
+    #controls {
+      flex: 0 0 auto;
+      background: var(--panel);
+      border-top: 1px solid var(--panel-border);
+      padding: 10px 18px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+      user-select: none;
+    }
+
+    #scrub-wrap {
+      position: relative;
+      height: 22px;
+      display: flex;
+      align-items: center;
+      cursor: pointer;
+    }
+
+    #scrub-track {
+      position: relative;
+      width: 100%;
+      height: 8px;
+      background: #1b2332;
+      border-radius: 999px;
+      overflow: hidden;
+      border: 1px solid #263145;
+    }
+
+    #scrub-fill {
+      position: absolute;
+      left: 0;
+      top: 0;
+      bottom: 0;
+      width: 0%;
+      background: linear-gradient(90deg, #4285f4 0%, #34a853 35%, #2dff8f 65%, #ffb830 100%);
+      pointer-events: none;
+    }
+
+    #scrub-ticks {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+    }
+
+    .scene-tick {
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      width: 1px;
+      background: rgba(255, 255, 255, 0.28);
+    }
+
+    #scrub-thumb {
+      position: absolute;
+      top: 50%;
+      left: 0%;
+      width: 14px;
+      height: 14px;
+      border-radius: 50%;
+      background: #fff;
+      border: 2px solid var(--accent);
+      transform: translate(-50%, -50%);
+      box-shadow: 0 0 8px rgba(66, 133, 244, 0.8);
+      pointer-events: none;
+    }
+
+    #toolbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .group {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    button,
+    select {
+      background: #182030;
+      color: var(--text);
+      border: 1px solid #2b374d;
+      border-radius: 6px;
+      padding: 6px 11px;
+      font-size: 13px;
+      font-family: inherit;
+      cursor: pointer;
+      transition: background 0.15s, border-color 0.15s;
+    }
+
+    button:hover,
+    select:hover {
+      background: #222d42;
+      border-color: #415577;
+    }
+
+    button.primary {
+      background: var(--accent);
+      border-color: #5b9bff;
+      color: #fff;
+      font-weight: 600;
+      min-width: 78px;
+    }
+
+    button.primary:hover {
+      background: #3377ea;
+    }
+
+    .readout {
+      font-family: 'Consolas', 'Courier New', monospace;
+      font-size: 13px;
+      color: #d6e1f2;
+      background: #0b0f17;
+      border: 1px solid #1e283a;
+      border-radius: 6px;
+      padding: 5px 10px;
+      white-space: nowrap;
+    }
+
+    #scene-label {
+      font-size: 13px;
+      color: #eef4ff;
+      font-weight: 500;
+      max-width: 420px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .badge {
+      font-size: 12px;
+      padding: 4px 9px;
+      border-radius: 999px;
+      border: 1px solid #2c384e;
+      background: #141b28;
+      color: var(--muted);
+      white-space: nowrap;
+    }
+
+    .badge.ready {
+      color: #7df7b6;
+      border-color: rgba(45, 255, 143, 0.35);
+      background: rgba(45, 255, 143, 0.08);
+    }
+  </style>
+</head>
+<body>
+  <div id="app">
+    <main id="stage-wrap">
+      <canvas id="stage" width="1920" height="1080"></canvas>
+    </main>
+    <footer id="controls">
+      <div id="scrub-wrap" title="Click or drag to scrub timeline">
+        <div id="scrub-track">
+          <div id="scrub-fill"></div>
+          <div id="scrub-ticks"></div>
+        </div>
+        <div id="scrub-thumb"></div>
+      </div>
+      <div id="toolbar">
+        <div class="group">
+          <button id="btn-play" class="primary" type="button">Play</button>
+          <button id="btn-prev" type="button" title="Previous frame (Left Arrow)">-1f</button>
+          <button id="btn-next" type="button" title="Next frame (Right Arrow)">+1f</button>
+          <select id="scene-select" aria-label="Jump to scene"></select>
+          <button id="btn-fps" type="button" title="Toggle preview FPS">30 FPS</button>
+        </div>
+        <div class="group">
+          <span id="readout-time" class="readout">0.00s / 119.00s</span>
+          <span id="readout-beat" class="readout">Bar 0.00 · Beat 1</span>
+          <span id="scene-label">Intro · 序章</span>
+          <span id="audio-badge" class="badge">Audio: pending</span>
+        </div>
+      </div>
+    </footer>
+  </div>
+  <script type="module" src="./src/preview/app.mjs"></script>
+</body>
+</html>
